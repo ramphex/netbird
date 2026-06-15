@@ -17,6 +17,30 @@ const (
 	PeerCapabilityIPv6Overlay    int32 = 2
 )
 
+type PeerKind string
+
+const (
+	PeerKindAuto   PeerKind = "auto"
+	PeerKindDevice PeerKind = "device"
+	PeerKindServer PeerKind = "server"
+)
+
+func (k PeerKind) IsValid() bool {
+	switch k {
+	case PeerKindAuto, PeerKindDevice, PeerKindServer:
+		return true
+	default:
+		return false
+	}
+}
+
+func (k PeerKind) Normalize() PeerKind {
+	if k.IsValid() {
+		return k
+	}
+	return PeerKindAuto
+}
+
 // Peer represents a machine connected to the network.
 // The Peer is a WireGuard peer identified by a public key
 type Peer struct {
@@ -43,6 +67,8 @@ type Peer struct {
 	Status *PeerStatus `gorm:"embedded;embeddedPrefix:peer_status_"`
 	// The user ID that registered the peer
 	UserID string
+	// Kind is the dashboard classification override for this peer.
+	Kind PeerKind `gorm:"type:varchar(16);default:auto"`
 	// SSHKey is a public SSH key of the peer
 	SSHKey string
 	// SSHEnabled indicates whether SSH server is enabled on the peer
@@ -280,6 +306,7 @@ func (p *Peer) Copy() *Peer {
 		DNSLabel:                    p.DNSLabel,
 		Status:                      peerStatus,
 		UserID:                      p.UserID,
+		Kind:                        p.Kind.Normalize(),
 		SSHKey:                      p.SSHKey,
 		SSHEnabled:                  p.SSHEnabled,
 		LoginExpirationEnabled:      p.LoginExpirationEnabled,

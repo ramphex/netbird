@@ -1,0 +1,48 @@
+name: Throwaway Peer Kind Management Image
+
+on:
+  push:
+    branches:
+      - throwaway/peer-kind-test-image
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE_NAME: ghcr.io/ramphex/netbird-management
+  TEST_TAG: peer-kind-test
+
+jobs:
+  build-image:
+    name: Build management image
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Login to GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push management image
+        run: |
+          set -euo pipefail
+
+          short_sha="${GITHUB_SHA::7}"
+          image_tag="${IMAGE_NAME}:${TEST_TAG}"
+          sha_tag="${IMAGE_NAME}:${TEST_TAG}-${short_sha}"
+
+          docker build \
+            --file management/Dockerfile.multistage \
+            --tag "${image_tag}" \
+            --tag "${sha_tag}" \
+            .
+
+          docker push "${image_tag}"
+          docker push "${sha_tag}"
+
+          echo "image=${image_tag}" >> "$GITHUB_STEP_SUMMARY"
+          echo "sha_image=${sha_tag}" >> "$GITHUB_STEP_SUMMARY"
