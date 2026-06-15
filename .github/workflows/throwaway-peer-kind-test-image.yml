@@ -1,4 +1,4 @@
-name: Throwaway Peer Kind Management Image
+name: Throwaway Peer Kind Server Image
 
 on:
   push:
@@ -11,12 +11,12 @@ permissions:
   packages: write
 
 env:
-  IMAGE_NAME: ghcr.io/ramphex/netbird-management
+  IMAGE_NAME: ghcr.io/ramphex/netbird-server
   TEST_TAG: peer-kind-test
 
 jobs:
   build-image:
-    name: Build management image
+    name: Build server image
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout
@@ -27,7 +27,7 @@ jobs:
       - name: Login to GitHub Container Registry
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      - name: Build and push management image
+      - name: Build and push server image
         run: |
           set -euo pipefail
 
@@ -36,7 +36,7 @@ jobs:
           sha_tag="${IMAGE_NAME}:${TEST_TAG}-${short_sha}"
 
           docker build \
-            --file management/Dockerfile.multistage \
+            --file combined/Dockerfile.multistage \
             --tag "${image_tag}" \
             --tag "${sha_tag}" \
             .
